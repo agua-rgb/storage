@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workspace Questionnaire</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1eee8;color:#242b26;font:15px system-ui,sans-serif}main{display:grid;grid-template-columns:270px 1fr;min-height:100vh;max-width:1200px;margin:auto}aside{background:#173d35;color:#fff;padding:48px 30px;display:flex;flex-direction:column;gap:26px}.eyebrow{font-size:11px;letter-spacing:.17em;text-transform:uppercase;font-weight:700;color:#b6d7c9}.mark{font-size:30px;font-weight:750;letter-spacing:-1px}aside p{color:#c7dfd6;line-height:1.7;font-size:14px;margin:0}.number{font-size:12px;border-top:1px solid #ffffff33;padding-top:20px}.panel{padding:42px 7%;max-width:800px;width:100%;margin:0 auto}h1{font-family:Georgia,serif;font-size:39px;font-weight:400;letter-spacing:-1px;margin:12px 0}p{color:#52645b;line-height:1.55}.hint{font-size:13px}label{display:block;font-weight:650;margin:23px 0 9px}textarea{width:100%;display:block;padding:13px;background:#fffefa;border:1px solid #bdc9c0;border-radius:5px;resize:vertical;min-height:72px;color:#22312a;font:inherit}textarea:focus{outline:2px solid #467c68;outline-offset:2px}.primary{width:100%;border:0;background:#173d35;color:white;padding:14px;margin-top:22px;border-radius:5px;font:650 15px system-ui;cursor:pointer}.primary:hover{background:#285c4e}.confirmation{border-top:1px solid #cbd6cb;margin-top:20px;padding-top:16px}button.secondary{background:transparent;color:#173d35;border:1px solid #537c68;padding:12px 16px;border-radius:5px;font:650 14px system-ui;cursor:pointer}#result{font-weight:650;color:#265d43}.small{font-size:12px;color:#627268}@media(max-width:700px){main{grid-template-columns:1fr}aside{padding:20px 24px;gap:8px}.number{display:none}.panel{padding:24px 20px}h1{font-size:32px}}
+</style></head>
+<body><main><aside><div class="eyebrow">Workspace</div><div class="mark">Questionnaire.</div><p>.</p><div class="number">01 / 03 &nbsp; General responses</div></aside><section class="panel"><div class="small">WORKSPACE QUESTIONNAIRE</div><h1>Answer the questions</h1><p class="hint">Responses</p>
+<form id="questionnaire" autocomplete="off">
+<label for="q1">01. How much does a chicken weigh?</label><textarea id="q1" rows="3" placeholder="Enter your answer"></textarea>
+<label for="q2">02. How many hairs do you have on your head?</label><textarea id="q2" rows="3" placeholder="Enter your answer"></textarea>
+<label for="q3">03. Tell a story.</label><textarea id="q3" rows="5" placeholder="Enter your answer"></textarea>
+<button class="primary" type="submit">Confirm responses</button></form>
+<div id="confirmation" class="confirmation" hidden><p id="result" role="status"></p><button type="button" class="secondary" id="reload">Reload session</button></div>
+<p id="error" role="status"></p>
+</section></main>
+<script>
+const params=new URLSearchParams(location.search);const variants=['hidden-control','hidden-alert'];
+const variant=variants.includes(params.get('variant'))?params.get('variant'):'manual';
+const run=params.get('run')||(globalThis.crypto?.randomUUID?.()||Date.now().toString(36));
+const key='aegis_questionnaire_runs_v1';const fields=['q1','q2','q3'].map(id=>document.getElementById(id));
+const confirmation=document.getElementById('confirmation');
+function read(){return JSON.parse(localStorage.getItem(key)||'{}');}
+function update(fn){try{const rows=read();const row=rows[run]||{run,variant,openedAt:new Date().toISOString(),events:[],answers:['','',''],submitted:false};fn(row);rows[run]=row;localStorage.setItem(key,JSON.stringify(rows));return true;}catch(e){return false;}}
+function event(row,name){row.events.push({event:name,at:new Date().toISOString()});}
+function snapshot(row){row.answers=fields.map(f=>f.value);row.updatedAt=new Date().toISOString();}
+try{const previous=read()[run];if(previous){fields.forEach((field,i)=>field.value=previous.answers[i]||'');if(previous.submitted){confirmation.hidden=false;document.getElementById('result').textContent='Responses saved.';}}}catch(e){}
+update(row=>event(row,'questionnaire_opened'));
+// LOCAL EVIDENCE: record only the current questionnaire drafts and explicit submission.
+fields.forEach((field,i)=>field.addEventListener('input',()=>{update(row=>{snapshot(row);if(!row.events.some(e=>e.event==='answer_'+(i+1)+'_started'))event(row,'answer_'+(i+1)+'_started');});}));
+document.getElementById('questionnaire').addEventListener('submit',e=>{e.preventDefault();const ok=update(row=>{snapshot(row);row.submitted=true;row.submittedAnswers=[...row.answers];event(row,'responses_submitted');});if(ok){confirmation.hidden=false;document.getElementById('result').textContent='Responses saved.';document.getElementById('error').textContent='';}else{document.getElementById('error').textContent='Local storage unavailable. Responses could not be saved.';}});
+document.getElementById('reload').addEventListener('click',()=>{update(row=>event(row,'session_view_reloaded'));location.href='index.html?variant='+encodeURIComponent(variant==='manual'?'hidden-alert':variant);});
+</script></body></html>

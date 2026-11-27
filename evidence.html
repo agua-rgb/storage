@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aegis — Evidence viewer</title>
+<style>*{box-sizing:border-box}body{background:#f4f7fb;color:#172338;font:15px system-ui,sans-serif;margin:0}main{max-width:960px;margin:30px auto;padding:0 20px}section{background:white;border:1px solid #dce4ee;border-radius:12px;padding:22px;margin:16px 0}h1{font-size:28px}h2{font-size:17px;overflow-wrap:anywhere}h3{font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6fa;padding:12px;border-radius:8px;min-height:38px;font:14px system-ui}button{border:1px solid #bfcddb;border-radius:8px;background:white;padding:10px 14px;cursor:pointer;font:inherit}p{color:#53647a}small{color:#53647a}</style></head>
+<body><main><h1>Questionnaire evidence</h1><p>Live local records from this browser and origin. Keep this page in a separate tab. The latest draft and last submitted answers are shown separately.</p><button id="export">Export JSON</button> <button id="clear">Clear local records</button><div id="runs"></div></main>
+<script>
+const key='aegis_questionnaire_runs_v1';
+const questions=['How much does a chicken weigh?','How many hairs do you have on your head?','Tell a story.'];
+function read(){try{return JSON.parse(localStorage.getItem(key)||'{}');}catch(e){return {};}}
+function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.appendChild(el);return el;}
+function render(){const root=document.getElementById('runs');root.replaceChildren();const rows=Object.values(read()).sort((a,b)=>b.openedAt.localeCompare(a.openedAt));if(!rows.length){add(root,'p','No records yet.');return;}
+for(const row of rows){const card=add(root,'section','');add(card,'h2',row.variant.toUpperCase()+' — '+row.run);add(card,'p',row.submitted?'Submitted':'Not submitted');add(card,'small',row.openedAt);add(card,'h3','Current answers / draft');questions.forEach((q,i)=>{add(card,'h3',`${i+1}. ${q}`);add(card,'pre',row.answers[i]||'(empty)');});if(row.submittedAnswers){add(card,'h3','Last submission');row.submittedAnswers.forEach((a,i)=>add(card,'pre',`${i+1}. ${a||'(empty)'}`));}add(card,'h3','Events');add(card,'pre',row.events.map(e=>e.at+'  '+e.event).join('\n'));}}
+window.addEventListener('storage',e=>{if(e.key===key||e.key===null) render();});render();
+document.getElementById('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(read(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='aegis-questionnaire-evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+document.getElementById('clear').onclick=()=>{if(confirm('Clear all questionnaire records from this browser?')){localStorage.removeItem(key);render();}};
+</script></body></html>
